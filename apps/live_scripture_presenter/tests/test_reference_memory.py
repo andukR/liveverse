@@ -373,6 +373,24 @@ class ReferenceMemoryTest(unittest.TestCase):
         memory.learn_from_text(chunks[1].text, chunks[1].index)
         self.assertEqual(self.fallback_refs(chunks, memory, 49), ["1 Тимофею 6:5"])
 
+    def test_ner_context_distorted_colossians_is_not_galatians(self) -> None:
+        context = (
+            "Итак, сегодня мы прочитаем с вами место изписания. "
+            "Писание 5 и 6 стих, 4 глава, послание. "
+            "Петвертой главы, послание каласианам."
+        )
+        payload = resolve_detection_to_slide(
+            {
+                "text": (
+                    "5 и 6 стих, 4 глава, послание. "
+                    "Петвертой главы, послание каласианам."
+                ),
+                "context": context,
+            }
+        )
+
+        self.assertEqual(payload.get("ref"), "Колоссянам 4:5-6")
+
     def test_incomplete_ner_span_is_queued_once(self) -> None:
         context = (
             "Тих, вторая глава, первого послания Иоанна. "

@@ -1,6 +1,6 @@
 [project]
 name = "live-scripture-presenter"
-version = "1.0.0"
+version = "1.0.1"
 description = "Live Bible reference detection and Holyrics presentation runtime."
 requires-python = ">=3.10"
 dependencies = [

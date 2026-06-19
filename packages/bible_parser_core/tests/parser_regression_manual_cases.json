@@ -579,5 +579,12 @@
     "source": "manual",
     "line": 0,
     "tags": ["range", "chapter_tail", "psalm", "manual", "recent_fix"]
+  },
+  {
+    "text": "Писание 5 и 6 стих, 4 главы, послание. Петвертой главы, послание каласианам.",
+    "ref": "Колоссянам 4:5-6",
+    "source": "manual",
+    "line": 0,
+    "tags": ["range", "asr_variant", "reordered_ref", "live_context", "manual", "recent_fix"]
   }
 ]
