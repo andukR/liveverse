@@ -1,6 +1,6 @@
-# LiveVerse
+# LiVerse
 
-LiveVerse слушает живую русскую речь, распознаёт ссылки на Библию, находит
+LiVerse слушает живую русскую речь, распознаёт ссылки на Библию, находит
 текст стихов в локальной базе и выводит слайд через собственный web-экран или
 Holyrics.
 
@@ -8,7 +8,7 @@ Holyrics.
 
 Первый стабильный выпуск включает распознавание русской речи, выделение и
 нормализацию библейских ссылок, локальный текст Синодального перевода и вывод
-слайдов через web-экран LiveVerse или Holyrics.
+слайдов через web-экран LiVerse или Holyrics.
 
 ## Windows 10
 
@@ -25,8 +25,8 @@ Holyrics.
 Откройте PowerShell:
 
 ```powershell
-git clone https://github.com/andukR/liveverse.git
-cd liveverse
+git clone https://github.com/andukR/liverse.git
+cd liverse
 powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 ```
 
@@ -76,7 +76,7 @@ make liverse
 одинаковый для Linux и Windows:
 
 ```bash
-make liverse LIVEVERSE_ARGS="-- --record-method sounddevice"
+make liverse LIVERSE_ARGS="-- --record-method sounddevice"
 ```
 
 ## Структура
