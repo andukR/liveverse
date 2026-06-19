@@ -12,13 +12,13 @@ only from:
 - Input dataset: `parsed66`, the 66-book edition
 - Upstream status stated by the project: Public Domain
 
-The JSON file is a format conversion for LiveVerse with documented editorial
+The JSON file is a format conversion for LiVerse with documented editorial
 corrections stored in
 `packages/bible_parser_core/src/bible_parser_core/data/rst_overrides.json`.
 It excludes Psalm title records numbered as verse `0` because they cannot be
 addressed by the runtime reference format.
 
-The resulting file may therefore differ from the upstream dataset. LiveVerse
+The resulting file may therefore differ from the upstream dataset. LiVerse
 does not claim that its corrected runtime file is an unmodified copy of
 `bibleonline/rst`. Corrections must not be copied from a copyright-protected
 modern translation without permission.
@@ -44,7 +44,7 @@ published runtime Bible data.
 
 ## spaCy NER model
 
-The `BIBLE_REF` NER model was trained locally by the LiveVerse author. The
+The `BIBLE_REF` NER model was trained locally by the LiVerse author. The
 training examples were manually annotated from sermon transcripts originating
 from the public YouTube channel of the Rodnik church in Ridder.
 

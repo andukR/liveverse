@@ -55,7 +55,7 @@ winget install --id Gyan.FFmpeg -e
 в локальном кэше и для обычного распознавания интернет не потребуется.
 
 > Важно: устанавливаемый выпуск должен содержать каталог
-> `artifacts/models/bible_ner_model_clean_v1/model-best`. Без него LiveVerse
+> `artifacts/models/bible_ner_model_clean_v1/model-best`. Без него LiVerse
 > остановится с понятным сообщением.
 
 ## Linux

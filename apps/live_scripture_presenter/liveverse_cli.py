@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small operator launcher for Liverse live mode."""
+"""Small operator launcher for LiVerse live mode."""
 
 from __future__ import annotations
 
@@ -30,9 +30,9 @@ PROFILES = {
 }
 
 OUTPUT_LABELS = {
-    "web": "web-экран Liverse",
+    "web": "web-экран LiVerse",
     "holyrics": "Holyrics",
-    "both": "web-экран Liverse + Holyrics",
+    "both": "web-экран LiVerse + Holyrics",
     "none": "без вывода слайда",
 }
 
@@ -57,7 +57,7 @@ def ask_choice(title: str, choices: list[tuple[str, str]], default: str) -> str:
 
 
 def interactive_config(args: argparse.Namespace) -> tuple[str, str]:
-    print("Liverse")
+    print("LiVerse")
     print()
     profile = args.profile or ask_choice(
         "Темп речи:",
@@ -101,8 +101,8 @@ def build_live_command(args: argparse.Namespace, profile_name: str, output: str)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Liverse operator launcher.")
-    parser.add_argument("--version", action="version", version=f"LiveVerse {__version__}")
+    parser = argparse.ArgumentParser(description="LiVerse operator launcher.")
+    parser.add_argument("--version", action="version", version=f"LiVerse {__version__}")
     parser.add_argument("--profile", choices=sorted(PROFILES), help="fast or slow. If omitted, menu is shown.")
     parser.add_argument("--output", choices=sorted(OUTPUT_LABELS), help="Slide output. If omitted, menu is shown.")
     parser.add_argument("--ner-model", default=DEFAULT_NER_MODEL)

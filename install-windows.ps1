@@ -19,7 +19,7 @@ function Run-Python {
     }
 }
 
-Write-Host "LiveVerse: установка для Windows 10"
+Write-Host "LiVerse: установка для Windows 10"
 Write-Host
 
 if (-not (Test-Path ".venv\Scripts\python.exe")) {
@@ -32,7 +32,7 @@ Write-Host "Установка Python-зависимостей..."
 & $VenvPython -m pip install --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw "Не удалось обновить pip." }
 & $VenvPython -m pip install -e ".[asr]"
-if ($LASTEXITCODE -ne 0) { throw "Не удалось установить LiveVerse." }
+if ($LASTEXITCODE -ne 0) { throw "Не удалось установить LiVerse." }
 
 $ModelPath = Join-Path $PSScriptRoot "artifacts\models\bible_ner_model_clean_v1\model-best"
 if (-not (Test-Path $ModelPath)) {

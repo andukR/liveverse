@@ -11,7 +11,7 @@
 
 ## 1. Быстрая проверка окружения
 
-Из корня LiveVerse:
+Из корня LiVerse:
 
 ```bash
 which arecord

@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 if not exist ".venv\Scripts\liverse.exe" (
-    echo LiveVerse is not installed.
+    echo LiVerse is not installed.
     echo Run this command in PowerShell first:
     echo   powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
     pause
@@ -15,7 +15,7 @@ set EXIT_CODE=%ERRORLEVEL%
 
 if not "%EXIT_CODE%"=="0" if not "%EXIT_CODE%"=="130" (
     echo.
-    echo LiveVerse stopped with error %EXIT_CODE%.
+    echo LiVerse stopped with error %EXIT_CODE%.
     pause
 )
 

@@ -1,7 +1,7 @@
 # Reproducible Environment
 
 Цель: зафиксировать, как восстановить рабочее Python-окружение для
-LiveVerse.
+LiVerse.
 
 Для Windows 10 используйте отдельную инструкцию:
 
@@ -50,7 +50,7 @@ make holyrics-test
 
 ## 3. ASR в локальном `.venv`
 
-Установить LiveVerse вместе с faster-whisper:
+Установить LiVerse вместе с faster-whisper:
 
 ```bash
 python -m venv .venv

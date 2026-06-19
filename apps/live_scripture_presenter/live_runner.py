@@ -2088,7 +2088,7 @@ def run_live(args: argparse.Namespace) -> int:
     if not args.ner_model.exists():
         raise SystemExit(
             f"Не найдена NER-модель: {args.ner_model}\n"
-            "Для установленной копии LiveVerse модель должна находиться в "
+            "Для установленной копии LiVerse модель должна находиться в "
             "artifacts/models/bible_ner_model_clean_v1/model-best."
         )
     args.whisper_python = choose_whisper_python(args.whisper_python)
@@ -2382,7 +2382,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Listen to microphone chunks, transcribe with Whisper, detect Bible references with spaCy NER."
     )
-    parser.add_argument("--version", action="version", version=f"LiveVerse {__version__}")
+    parser.add_argument("--version", action="version", version=f"LiVerse {__version__}")
     parser.add_argument("--chunk-seconds", type=int, default=12, help="Seconds per microphone chunk.")
     parser.add_argument(
         "--low-latency",

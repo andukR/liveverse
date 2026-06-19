@@ -16,7 +16,12 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install LiveVerse
+      - name: Install PortAudio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2
+
+      - name: Install LiVerse
         run: python -m pip install -e ".[asr]"
 
       - name: Check package and command-line entry points
@@ -26,6 +31,7 @@ jobs:
           liverse-live --version
           liverse-slides --version
           python -c "import faster_whisper, sounddevice, spacy, bible_parser_core, live_scripture_presenter"
+          python -c "import spacy; spacy.load('artifacts/models/bible_ner_model_clean_v1/model-best'); print('NER model: OK')"
 
       - name: Run parser regressions
         env:

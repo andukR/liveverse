@@ -1,4 +1,4 @@
-# Установка LiveVerse на Windows 10
+# Установка LiVerse на Windows 10
 
 ## Текущее состояние
 
@@ -18,15 +18,15 @@ Whisper устанавливаются отдельно.
 ## Установка
 
 ```powershell
-git clone https://github.com/andukR/liveverse.git
-cd liveverse
+git clone https://github.com/andukR/liverse.git
+cd liverse
 powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 ```
 
 Сценарий:
 
 1. создаёт `.venv`;
-2. устанавливает LiveVerse и `faster-whisper`;
+2. устанавливает LiVerse и `faster-whisper`;
 3. проверяет наличие NER-модели;
 4. создаёт `.env` из примера;
 5. проверяет основные Python-модули.
@@ -77,7 +77,7 @@ run-liverse.cmd
 
 ## Вывод слайдов
 
-Для первого запуска рекомендуется выбрать собственный web-экран LiveVerse.
+Для первого запуска рекомендуется выбрать собственный web-экран LiVerse.
 Он доступен по адресу:
 
 ```text
@@ -85,7 +85,7 @@ http://127.0.0.1:8765
 ```
 
 Откройте эту страницу на внешнем мониторе и переведите браузер в полноэкранный
-режим. Операторское окно LiveVerse останется на экране ноутбука.
+режим. Операторское окно LiVerse останется на экране ноутбука.
 
 Holyrics настраивается отдельно через `.env`:
 

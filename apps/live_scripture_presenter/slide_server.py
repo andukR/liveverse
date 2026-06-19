@@ -41,7 +41,7 @@ def broadcast(payload: dict) -> None:
 
 
 class SlideHandler(BaseHTTPRequestHandler):
-    server_version = f"LiveVerseSlideServer/{__version__}"
+    server_version = f"LiVerseSlideServer/{__version__}"
 
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
@@ -161,7 +161,7 @@ def start_server_thread(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> T
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Serve slide display and accept live Bible reference updates.")
-    parser.add_argument("--version", action="version", version=f"LiveVerse {__version__}")
+    parser.add_argument("--version", action="version", version=f"LiVerse {__version__}")
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args()
