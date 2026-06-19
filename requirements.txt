@@ -1,0 +1,10 @@
+# Base runtime for live_scripture_presenter.
+#
+# Whisper is intentionally not included here by default: live_runner.py can use
+# the existing ../transcriber/.tber Python for faster-whisper.
+
+spacy==3.8.14
+click==8.3.3
+prompt-toolkit==3.0.52
+sounddevice>=0.4.6,<1
+words2numsrus==0.1.0

@@ -1,0 +1,9 @@
+# Optional local ASR runtime.
+#
+# Install this when the project .venv should run faster-whisper locally.
+
+-r requirements.txt
+
+faster-whisper==1.2.1
+ctranslate2==4.7.1
+tokenizers==0.22.2

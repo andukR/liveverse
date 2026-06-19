@@ -1,0 +1,36 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  install-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install LiveVerse
+        run: python -m pip install -e ".[asr]"
+
+      - name: Check command-line entry points
+        run: |
+          python -m pip check
+          liverse --version
+          liverse-live --version
+          liverse-slides --version
+          python -c "import faster_whisper, sounddevice, spacy"
+
+      - name: Run parser regressions
+        env:
+          PYTHONPATH: packages/bible_parser_core/src
+        run: python packages/bible_parser_core/tools/run_parser_regressions.py
+
+      - name: Run live runtime tests
+        run: python -m unittest discover -s apps/live_scripture_presenter/tests -p "test_*.py"

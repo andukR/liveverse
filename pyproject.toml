@@ -1,0 +1,40 @@
+[project]
+name = "live-scripture-presenter"
+version = "1.0.0"
+description = "Live Bible reference detection and Holyrics presentation runtime."
+requires-python = ">=3.10"
+dependencies = [
+    "spacy==3.8.14",
+    "click==8.3.3",
+    "prompt-toolkit==3.0.52",
+    "sounddevice>=0.4.6,<1",
+    "words2numsrus==0.1.0",
+]
+
+[project.optional-dependencies]
+asr = [
+    "faster-whisper==1.2.1",
+    "ctranslate2==4.7.1",
+    "tokenizers==0.22.2",
+]
+
+[project.scripts]
+liverse = "live_scripture_presenter.liveverse_cli:main"
+liverse-live = "live_scripture_presenter.live_runner:main"
+liverse-slides = "live_scripture_presenter.slide_server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["apps", "packages/bible_parser_core/src"]
+
+[tool.setuptools.package-data]
+live_scripture_presenter = [
+    "slide_display/*.html",
+    "slide_display/*.js",
+    "slide_display/*.css",
+    "slide_display/assets/*",
+]
+bible_parser_core = ["data/*.json"]

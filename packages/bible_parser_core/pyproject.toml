@@ -1,0 +1,16 @@
+[project]
+name = "bible-parser-core"
+version = "1.0.0"
+description = "Bible reference parser, verse lookup data, and evaluation tools."
+requires-python = ">=3.10"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bible_parser_core = ["data/*.json"]
