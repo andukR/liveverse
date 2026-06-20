@@ -12,7 +12,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from annotate_training_unified import load_utterances, normalize_source_path, play_audio
+from annotate_training_unified import load_utterances, normalize_source_path, play_audio, prompt_input
 
 
 CORE_ROOT = Path(__file__).resolve().parents[1]
@@ -410,7 +410,11 @@ def import_live_log(args: argparse.Namespace) -> int:
         print("Указанный фрагмент не найден в выбранном тексте.")
         return 1
 
-    ref_raw = input("Правильная ссылка, например Иоанн 3:16: ").strip()
+    print("Подсказка: начните вводить название книги и нажмите Tab для автодополнения.")
+    ref_raw = prompt_input(
+        "Правильная ссылка, например Иоанн 3:16: ",
+        use_completer=True,
+    )
     try:
         from bible_parser_core.parser import parse_live_reference
 
