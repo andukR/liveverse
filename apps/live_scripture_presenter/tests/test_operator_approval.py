@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from live_scripture_presenter.slide_server import (
     decide_candidate,
     operator_qr_svg,
     operator_state,
     reset_operator_state,
+    save_operator_qr_png,
     submit_candidate,
 )
 from live_scripture_presenter.live_runner import holyrics_candidate_urls
@@ -66,6 +69,17 @@ class OperatorApprovalTest(unittest.TestCase):
         svg = operator_qr_svg("http://192.168.43.10:8765/operator")
 
         self.assertIn(b"<svg", svg)
+
+    def test_operator_qr_png_has_large_white_border(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = save_operator_qr_png(
+                "http://192.168.43.10:8765/operator",
+                Path(directory) / "operator.png",
+            )
+
+            data = path.read_bytes()
+            self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+            self.assertGreater(len(data), 500)
 
     def test_local_holyrics_url_has_network_and_port_fallbacks(self) -> None:
         urls = holyrics_candidate_urls("http://127.0.0.1:8091")

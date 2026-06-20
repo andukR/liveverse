@@ -95,7 +95,7 @@ live:
 		$(LIVE_ARGS)
 
 live-approval:
-	$(MAKE) live LIVE_ARGS="--approval-mode web $(LIVE_ARGS)"
+	$(MAKE) live LIVE_ARGS="--approval-mode web --approval-open-qr --approval-open-browser $(LIVE_ARGS)"
 
 liverse:
 	env PYTHONPATH=$(PYTHONPATH) \

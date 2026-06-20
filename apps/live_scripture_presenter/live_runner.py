@@ -2312,6 +2312,8 @@ def run_live(args: argparse.Namespace) -> int:
                     args.approval_host,
                     args.approval_port,
                     decision_callback=handle_operator_decision,
+                    open_qr=args.approval_open_qr,
+                    open_browser=args.approval_open_browser,
                 )
                 approval_server_started = True
             except OSError as exc:
@@ -2596,6 +2598,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Network address for the phone approval server. Default accepts Wi-Fi connections.",
     )
     parser.add_argument("--approval-port", type=int, default=8765)
+    parser.add_argument(
+        "--approval-open-qr",
+        action="store_true",
+        help="Open a large QR PNG in eog (or the system image viewer).",
+    )
+    parser.add_argument(
+        "--approval-open-browser",
+        action="store_true",
+        help="Open the same approval interface locally on this laptop.",
+    )
     parser.add_argument(
         "--holyrics-url",
         default=default_holyrics_url(),

@@ -8,7 +8,9 @@ import io
 import json
 import mimetypes
 import queue
+import shutil
 import socket
+import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent
 SLIDE_DIR = BASE_DIR / "slide_display"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+DEFAULT_QR_PATH = Path(".cache") / "live_scripture_presenter" / "operator_qr.png"
 
 CURRENT_SLIDE = {
     "ref": "Иоанна 20:24-29",
@@ -135,6 +138,48 @@ def operator_qr_svg(url: str) -> bytes:
     stream = io.BytesIO()
     image.save(stream)
     return stream.getvalue()
+
+
+def save_operator_qr_png(url: str, path: Path = DEFAULT_QR_PATH) -> Path:
+    import qrcode
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=16,
+        border=8,
+    )
+    qr.add_data(url)
+    qr.make(fit=True)
+    image = qr.make_image(fill_color="black", back_color="white")
+    image.save(path)
+    return path.resolve()
+
+
+def open_operator_windows(url: str, qr_path: Path, *, open_qr: bool, open_browser: bool) -> None:
+    if open_qr:
+        viewer = shutil.which("eog") or shutil.which("xdg-open")
+        if viewer:
+            subprocess.Popen(
+                [viewer, str(qr_path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        else:
+            print(f"Откройте QR-код вручную: {qr_path}", flush=True)
+    if open_browser:
+        opener = shutil.which("xdg-open")
+        if opener:
+            subprocess.Popen(
+                [opener, url],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        else:
+            print(f"Откройте пульт на ноутбуке: {url}", flush=True)
 
 
 def print_operator_qr(url: str) -> None:
@@ -330,6 +375,8 @@ def start_server_thread(
     host: str = DEFAULT_HOST,
     port: int = DEFAULT_PORT,
     decision_callback=None,
+    open_qr: bool = False,
+    open_browser: bool = False,
 ) -> ThreadingHTTPServer:
     global DECISION_CALLBACK
     DECISION_CALLBACK = decision_callback
@@ -339,9 +386,19 @@ def start_server_thread(
     print(f"Slide display: http://{host}:{port}", flush=True)
     if decision_callback is not None:
         url = operator_url(port)
+        desktop_url = f"http://127.0.0.1:{port}/operator"
+        qr_path = save_operator_qr_png(url)
         print(f"Пульт подтверждения: {url}", flush=True)
+        print(f"Пульт на ноутбуке: {desktop_url}", flush=True)
+        print(f"QR PNG: {qr_path}", flush=True)
         print(f"QR-код: {url.rsplit('/operator', 1)[0]}/operator-qr.svg", flush=True)
         print_operator_qr(url)
+        open_operator_windows(
+            desktop_url,
+            qr_path,
+            open_qr=open_qr,
+            open_browser=open_browser,
+        )
     return server
 
 

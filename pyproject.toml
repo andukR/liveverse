@@ -7,7 +7,7 @@ dependencies = [
     "spacy==3.8.14",
     "click==8.3.3",
     "prompt-toolkit==3.0.52",
-    "qrcode==8.2",
+    "qrcode[pil]==8.2",
     "sounddevice>=0.4.6,<1",
     "words2numsrus==0.1.0",
 ]
