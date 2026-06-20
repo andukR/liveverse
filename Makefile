@@ -23,7 +23,7 @@ RODNIK_WHISPER_SYNC_ARGS ?= --max-videos 1 --methods whisper --retry-skipped --d
 BIBLE_EDIT_ARGS ?=
 LIVERSE_ARGS ?= $(LIVEVERSE_ARGS)
 
-.PHONY: env help parser-test smoke-mic live liverse liveverse live-asr-book-errors live-ner-review holyrics-env holyrics-probe holyrics-test bible-edit replay-sample replay-audio replay-audio-download replay-compare replay-holdout-clean replay-holdout-old replay-holdout-compare replay-holdout-analyze replay-holdout-analize replay-holdout-window-diagnose replay-holdout-window-diagnose-case holdout-candidates holdout-review holdout-review-edit holdout-review-errors holdout-iterate replay-ner-suggestions replay-ner-review sync-rodnik-dry-run sync-rodnik-transcripts sync-rodnik-whisper-skipped-dry-run sync-rodnik-whisper-skipped clean-training-data ner-docbins train-ner-clean
+.PHONY: env help parser-test smoke-mic live liverse liveverse live-asr-book-errors live-ner-import live-ner-review holyrics-env holyrics-probe holyrics-test bible-edit replay-sample replay-audio replay-audio-download replay-compare replay-holdout-clean replay-holdout-old replay-holdout-compare replay-holdout-analyze replay-holdout-analize replay-holdout-window-diagnose replay-holdout-window-diagnose-case holdout-candidates holdout-review holdout-review-edit holdout-review-errors holdout-iterate replay-ner-suggestions replay-ner-review sync-rodnik-dry-run sync-rodnik-transcripts sync-rodnik-whisper-skipped-dry-run sync-rodnik-whisper-skipped clean-training-data ner-docbins train-ner-clean
 
 help:
 	@echo "Targets:"
@@ -33,6 +33,7 @@ help:
 	@echo "  make live            live microphone mode, sends slides to Holyrics"
 	@echo "  make liverse         operator menu for LiVerse live mode"
 	@echo "  make live-asr-book-errors analyze live logs for likely ASR book-name distortions"
+	@echo "  make live-ner-import import selected chunks from a dated live log into local NER training data"
 	@echo "  make live-ner-review review live ner_incomplete_span training suggestions"
 	@echo "  make bible-edit REF='3 Иоанна 1:10-11' record a Bible correction and rebuild rst.json"
 	@echo "  make holyrics-env    show Holyrics config source without printing token"
@@ -103,6 +104,14 @@ liveverse: liverse
 live-asr-book-errors:
 	env PYTHONPATH=$(PYTHONPATH) \
 	$(PYTHON) apps/live_scripture_presenter/tools/analyze_live_asr_books.py $(LIVE_ASR_ANALYZE_ARGS)
+
+live-ner-import:
+	cd packages/bible_parser_core/tools && \
+	env PYTHONPATH=../src \
+	../../../$(PYTHON) review_ner_suggestions.py \
+		--import-live-log \
+		--live-log-dir ../../../.cache/live_scripture_presenter \
+		$(LIVE_NER_IMPORT_ARGS)
 
 live-ner-review:
 	cd packages/bible_parser_core/tools && \

@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from annotate_training_unified import load_utterances, normalize_source_path, play_audio
@@ -20,6 +21,7 @@ EVAL_DATA_DIR = CORE_ROOT / "data" / "eval"
 DEFAULT_SUGGESTIONS = EVAL_DATA_DIR / "spacy_train_suggestions.json"
 DEFAULT_MANUAL = EVAL_DATA_DIR / "spacy_train_manual.json"
 DEFAULT_STATE = EVAL_DATA_DIR / ".review_ner_suggestions_state.json"
+DEFAULT_LIVE_LOG_DIR = Path(".cache") / "live_scripture_presenter"
 REVIEW_KEYS = {"confidence", "needs_review", "reason", "suggested_by"}
 ANSI_HIGHLIGHT = "\033[30;43;1m"
 ANSI_RESET = "\033[0m"
@@ -35,6 +37,7 @@ def load_json_list(path: Path) -> list[dict]:
 
 
 def save_json_list(path: Path, data: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_suffix(path.suffix + ".tmp")
     tmp_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp_path.replace(path)
@@ -189,6 +192,253 @@ def ensure_start(item: dict) -> bool:
     return True
 
 
+def live_log_runs(log_dir: Path) -> list[dict]:
+    runs = []
+    for path in sorted((log_dir / "runs").glob("*/last_run.json")):
+        match = re.fullmatch(r"(\d{8})_(\d{6})", path.parent.name)
+        if not match:
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        chunks = payload.get("chunks")
+        if not isinstance(chunks, list):
+            continue
+        started = datetime.strptime("".join(match.groups()), "%Y%m%d%H%M%S")
+        runs.append(
+            {
+                "path": path.resolve(),
+                "payload": payload,
+                "date": started.strftime("%Y-%m-%d"),
+                "time": started.strftime("%H:%M:%S"),
+                "chunks": chunks,
+            }
+        )
+    return runs
+
+
+def choose_value(prompt: str, values: list[str], requested: str | None = None) -> str | None:
+    if not values:
+        return None
+    if requested:
+        normalized_requested = requested.replace(".", "-").replace("/", "-")
+        matches = [
+            value
+            for value in values
+            if value == normalized_requested or value.replace("-", "") == normalized_requested.replace("-", "")
+        ]
+        return matches[0] if len(matches) == 1 else None
+
+    for index, value in enumerate(values, start=1):
+        print(f"{index}. {value}")
+    raw = input(f"{prompt} [Enter={values[-1]}]: ").strip()
+    if not raw:
+        return values[-1]
+    if raw.isdigit() and 1 <= int(raw) <= len(values):
+        return values[int(raw) - 1]
+    normalized_raw = raw.replace(".", "-").replace("/", "-")
+    matches = [
+        value
+        for value in values
+        if value == normalized_raw or value.replace("-", "").startswith(normalized_raw.replace("-", ""))
+    ]
+    if len(matches) == 1:
+        return matches[0]
+    print("Не найдено однозначного варианта.")
+    return None
+
+
+def parse_chunk_selection(raw: str, available: set[int], default_chunk: int) -> list[int]:
+    value = raw.strip()
+    if not value:
+        return [default_chunk]
+    selected: set[int] = set()
+    for part in re.split(r"[,\s]+", value):
+        if not part:
+            continue
+        if "-" in part:
+            start_raw, end_raw = part.split("-", 1)
+            if not start_raw.isdigit() or not end_raw.isdigit():
+                return []
+            start, end = int(start_raw), int(end_raw)
+            selected.update(range(min(start, end), max(start, end) + 1))
+        elif part.isdigit():
+            selected.add(int(part))
+        else:
+            return []
+    return sorted(selected) if selected and selected <= available else []
+
+
+def find_span(text: str, selected: str) -> tuple[int, int] | None:
+    start = text.find(selected)
+    if start >= 0:
+        return start, start + len(selected)
+    start = text.casefold().find(selected.casefold())
+    if start >= 0:
+        return start, start + len(selected)
+    return None
+
+
+def build_live_log_suggestion(
+    run: dict,
+    selected_chunk_indexes: list[int],
+    span_text: str,
+    ref: str,
+) -> dict | None:
+    selected_chunks = [
+        chunk
+        for chunk in run["chunks"]
+        if isinstance(chunk, dict) and chunk.get("index") in selected_chunk_indexes and str(chunk.get("text") or "").strip()
+    ]
+    if not selected_chunks:
+        return None
+    text = "\n".join(str(chunk["text"]).strip() for chunk in selected_chunks)
+    span = find_span(text, span_text.strip())
+    if span is None:
+        return None
+    start, end = span
+    return {
+        "text": text,
+        "entities": [[start, end, "BIBLE_REF"]],
+        "ref": ref,
+        "span_refs": [
+            {
+                "start": start,
+                "end": end,
+                "label": "BIBLE_REF",
+                "ref": ref,
+                "text": text[start:end],
+            }
+        ],
+        "source": str(run["path"]),
+        "line": selected_chunk_indexes[0],
+        "live_chunks": selected_chunk_indexes,
+        "live_started_at": selected_chunks[0].get("started_at"),
+        "live_wav": selected_chunks[0].get("wav"),
+        "reason": "live_log_manual_import",
+        "tags": ["live", "manual_import"],
+        "suggested_by": "review_ner_suggestions.py",
+    }
+
+
+def import_live_log(args: argparse.Namespace) -> int:
+    runs = live_log_runs(Path(args.live_log_dir))
+    if not runs:
+        print(f"Live-логи не найдены: {args.live_log_dir}")
+        return 1
+
+    dates = sorted({run["date"] for run in runs})
+    selected_date = choose_value("Дата запуска", dates, args.live_date)
+    if not selected_date:
+        return 1
+    date_runs = [run for run in runs if run["date"] == selected_date]
+
+    print(f"\nЗапуски за {selected_date}:")
+    time_labels = [
+        f"{run['time']} ({len(run['chunks'])} чанков)"
+        for run in date_runs
+    ]
+    requested_time = args.live_time
+    selected_label = choose_value("Время запуска", time_labels, requested_time)
+    if not selected_label:
+        if requested_time:
+            matching_runs = [run for run in date_runs if run["time"].startswith(requested_time)]
+            if len(matching_runs) != 1:
+                print("Не найдено однозначного запуска для указанного времени.")
+                return 1
+            run = matching_runs[0]
+        else:
+            return 1
+    else:
+        run = date_runs[time_labels.index(selected_label)]
+
+    chunks = [
+        chunk for chunk in run["chunks"]
+        if isinstance(chunk, dict) and isinstance(chunk.get("index"), int)
+    ]
+    if not chunks:
+        print("В выбранном логе нет чанков.")
+        return 1
+
+    print(f"\nЛог: {run['path']}")
+    for chunk in chunks:
+        text = re.sub(r"\s+", " ", str(chunk.get("text") or "")).strip() or "<пусто>"
+        print(f"[{chunk['index']:>3}] {text}")
+
+    available = {chunk["index"] for chunk in chunks}
+    if args.live_chunk is not None:
+        selected_chunk = args.live_chunk
+    else:
+        raw_chunk = input("\nНомер основного чанка: ").strip()
+        if not raw_chunk.isdigit():
+            print("Нужен номер чанка.")
+            return 1
+        selected_chunk = int(raw_chunk)
+    if selected_chunk not in available:
+        print(f"Чанк {selected_chunk} отсутствует в этом логе.")
+        return 1
+
+    nearby = [chunk for chunk in chunks if abs(chunk["index"] - selected_chunk) <= 2]
+    print("\nСоседние чанки:")
+    for chunk in nearby:
+        marker = ">" if chunk["index"] == selected_chunk else " "
+        print(f"{marker} [{chunk['index']}] {str(chunk.get('text') or '').strip() or '<пусто>'}")
+
+    raw_selection = input(
+        f"Какие чанки объединить, например {selected_chunk - 1}-{selected_chunk} "
+        f"[Enter={selected_chunk}]: "
+    )
+    selected_indexes = parse_chunk_selection(raw_selection, available, selected_chunk)
+    if not selected_indexes:
+        print("Некорректный набор чанков.")
+        return 1
+    selected_texts = [
+        str(chunk.get("text") or "").strip()
+        for chunk in chunks
+        if chunk["index"] in selected_indexes and str(chunk.get("text") or "").strip()
+    ]
+    combined_text = "\n".join(selected_texts)
+    if not combined_text:
+        print("В выбранных чанках нет текста.")
+        return 1
+
+    print("\nТекст для разметки:")
+    print(combined_text)
+    span_text = input("\nТочный фрагмент BIBLE_REF [Enter=весь текст]: ").strip() or combined_text
+    if find_span(combined_text, span_text) is None:
+        print("Указанный фрагмент не найден в выбранном тексте.")
+        return 1
+
+    ref_raw = input("Правильная ссылка, например Иоанн 3:16: ").strip()
+    try:
+        from bible_parser_core.parser import parse_live_reference
+
+        parsed_ref = parse_live_reference(ref_raw)
+    except Exception:
+        parsed_ref = None
+    if parsed_ref is None:
+        print("Ссылка не распознана. Используйте вид «Книга 3:16» или «Книга 3:16-18».")
+        return 1
+
+    item = build_live_log_suggestion(run, selected_indexes, span_text, parsed_ref.ref)
+    if item is None:
+        print("Не удалось сформировать обучающий пример.")
+        return 1
+    print_suggestion(item, 0, 1)
+    confirm = input("Добавить в локальный обучающий набор? Ввод=да / н=нет: ").strip().lower()
+    if confirm in {"н", "нет", "n", "no"}:
+        print("Импорт отменён.")
+        return 0
+
+    manual_path = Path(args.manual)
+    manual = load_json_list(manual_path)
+    manual, replaced = replace_manual_item(manual, item)
+    save_json_list(manual_path, manual)
+    print(f"Добавлено: {manual_path}" + (" (предыдущая запись заменена)" if replaced else ""))
+    return 0
+
+
 def print_suggestion(item: dict, position: int, total: int) -> None:
     print("\n" + "=" * 80)
     print(f"предложение: {position + 1}/{total}")
@@ -338,7 +588,14 @@ def main() -> int:
     parser.add_argument("--play-duration", type=int, default=25)
     parser.add_argument("--play-duration-long", type=int, default=90)
     parser.add_argument("--play-preroll", type=float, default=0.0, help="Seconds to start audio before the timestamp.")
+    parser.add_argument("--import-live-log", action="store_true", help="Interactively import selected live-log chunks.")
+    parser.add_argument("--live-log-dir", default=str(DEFAULT_LIVE_LOG_DIR))
+    parser.add_argument("--live-date", help="Live run date: YYYY-MM-DD or YYYYMMDD.")
+    parser.add_argument("--live-time", help="Live run start time: HH:MM[:SS].")
+    parser.add_argument("--live-chunk", type=int, help="Primary chunk number.")
     args = parser.parse_args()
+    if args.import_live_log:
+        return import_live_log(args)
     review(args)
     return 0
 
