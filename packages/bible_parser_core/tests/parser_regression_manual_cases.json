@@ -740,5 +740,117 @@
     "source": "manual",
     "line": 0,
     "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
+  },
+  {
+    "text": "Неемия 1325.",
+    "ref": "Неемия 13:25",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имея 10-11",
+    "ref": "Неемия 10:11",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имея 5-6",
+    "ref": "Неемия 5:6",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имя 5-8",
+    "ref": "Неемия 5:6",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "exact_asr_correction", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имею 10-11",
+    "ref": "Неемия 10:11",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Исайо 54.8",
+    "ref": "Исаия 54:8",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "ISA 56-7",
+    "ref": "Исаия 56:7",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "ISA-45-8",
+    "ref": "Исаия 45:8",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Исайя 1421",
+    "ref": "Исаия 14:21",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "Исайм 9-3",
+    "ref": "Исаия 9:3",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Езикиль 33.7",
+    "ref": "Иезекииль 33:7",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Изикиль 12.4",
+    "ref": "Иезекииль 12:4",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Иззекиль 41-8",
+    "ref": "Иезекииль 41:8",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Ези-киль-7-9",
+    "ref": "Иезекииль 7:9",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Компания ISA 45-8 выпустила новый стандарт.",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
+  },
+  {
+    "text": "Я не имею 10-11 свободных минут.",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
   }
 ]
