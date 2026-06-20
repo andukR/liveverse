@@ -593,5 +593,75 @@
     "source": "manual",
     "line": 0,
     "tags": ["range", "asr_variant", "compact_range", "split_reference", "numbered_book", "manual", "recent_fix"]
+  },
+  {
+    "text": "Бытие 28.6",
+    "ref": "Бытие 28:6",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "manual", "recent_fix"]
+  },
+  {
+    "text": "Исход 17.3.",
+    "ref": "Исход 17:3",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "manual", "recent_fix"]
+  },
+  {
+    "text": "И офф 24,5.",
+    "ref": "Иов 24:5",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Исфир. Чтель. 4 или 10.",
+    "ref": "Есфирь 4:10",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имею 2.5.",
+    "ref": "Неемия 2:5",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Причьи 13.8",
+    "ref": "Притчи 13:8",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Придти 13.8",
+    "ref": "Притчи 13:8",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Судья 1011.",
+    "ref": "Судьи 10:11",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Я не имею 2,5 миллиона тенге.",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
+  },
+  {
+    "text": "Нам нужно придти 13 августа.",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
   }
 ]

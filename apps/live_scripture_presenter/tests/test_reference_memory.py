@@ -410,6 +410,40 @@ class ReferenceMemoryTest(unittest.TestCase):
         memory.learn_from_text(chunks[1].text, chunks[1].index)
         self.assertEqual(self.fallback_refs(chunks, memory, 72), ["1 Коринфянам 4:6-7"])
 
+    def test_short_book_chapter_verse_forms_use_direct_processing(self) -> None:
+        cases = {
+            "Бытие 28.6": "Бытие 28:6",
+            "Исход 17.3.": "Исход 17:3",
+            "И офф 24,5.": "Иов 24:5",
+            "Исфир. Чтель. 4 или 10.": "Есфирь 4:10",
+            "Не имею 2.5.": "Неемия 2:5",
+            "Причьи 13.8": "Притчи 13:8",
+            "Придти 13.8": "Притчи 13:8",
+            "Судья 1011.": "Судьи 10:11",
+        }
+
+        for index, (text, expected) in enumerate(cases.items(), start=1):
+            with self.subTest(text=text):
+                memory = ReferenceMemory()
+                item = chunk(index, text)
+                memory.learn_from_text(text, index)
+                self.assertEqual(self.fallback_refs([item], memory, index), [expected])
+
+    def test_short_reference_aliases_do_not_match_ordinary_speech(self) -> None:
+        for index, text in enumerate(
+            (
+                "Я не имею 2,5 миллиона тенге.",
+                "Нам нужно придти 13 августа.",
+                "И оффлайн встреча начнется в 24 кабинете.",
+            ),
+            start=1,
+        ):
+            with self.subTest(text=text):
+                memory = ReferenceMemory()
+                item = chunk(index, text)
+                memory.learn_from_text(text, index)
+                self.assertEqual(self.fallback_refs([item], memory, index), [])
+
     def test_incomplete_ner_span_is_queued_once(self) -> None:
         context = (
             "Тих, вторая глава, первого послания Иоанна. "
