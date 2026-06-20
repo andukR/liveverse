@@ -1858,6 +1858,14 @@ def slide_payload_is_showable(payload: dict) -> bool:
     return bool(payload.get("ref") and payload.get("verse") and payload.get("verse") != "Текст цитаты пока не найден.")
 
 
+def should_run_context_quote_search(
+    ner_detection_found: bool,
+    code_payload_found: bool,
+    fallback_payloads: list[dict],
+) -> bool:
+    return ner_detection_found and not code_payload_found and not fallback_payloads
+
+
 def slide_payload_key(payload: dict) -> str:
     return compact_text(str(payload.get("ref") or ""))
 
@@ -2313,12 +2321,14 @@ def run_live(args: argparse.Namespace) -> int:
             )
             new_count = 0
             ner_slide_sent = False
+            ner_detection_found = False
             code_payload_found = False
             for detection in detections:
                 key = entity_key(detection["text"])
                 if key in seen:
                     continue
                 seen.add(key)
+                ner_detection_found = True
                 new_count += 1
                 detection = {"chunk": completed_job.index, "detected_at": datetime.now().isoformat(timespec="seconds"), **detection}
                 all_detections.append(detection)
@@ -2359,7 +2369,11 @@ def run_live(args: argparse.Namespace) -> int:
                 for payload in fallback_payloads:
                     new_count += 1
                     send_slide_payload(payload, "fallback", completed_job.index)
-                if not code_payload_found and not fallback_payloads:
+                if should_run_context_quote_search(
+                    ner_detection_found,
+                    code_payload_found,
+                    fallback_payloads,
+                ):
                     quote_payload = context_quote_payload(
                         [chunk.text for chunk in chunks],
                         context_chunks=min(2, args.context_chunks),

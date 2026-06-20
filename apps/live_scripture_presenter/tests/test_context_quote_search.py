@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 
 from live_scripture_presenter.context_quote_search import context_quote_payload
+from live_scripture_presenter.live_runner import should_run_context_quote_search
 
 
 class ContextQuoteSearchTest(unittest.TestCase):
@@ -27,6 +28,12 @@ class ContextQuoteSearchTest(unittest.TestCase):
         )
 
         self.assertIsNone(payload)
+
+    def test_quote_search_requires_unresolved_ner_detection(self) -> None:
+        self.assertFalse(should_run_context_quote_search(False, False, []))
+        self.assertFalse(should_run_context_quote_search(True, True, []))
+        self.assertFalse(should_run_context_quote_search(True, False, [{"ref": "Иоанн 3:16"}]))
+        self.assertTrue(should_run_context_quote_search(True, False, []))
 
 
 if __name__ == "__main__":
