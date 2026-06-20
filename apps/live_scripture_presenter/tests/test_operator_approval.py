@@ -5,9 +5,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from live_scripture_presenter.slide_server import (
+    bible_book_names,
     decide_candidate,
     operator_qr_svg,
     operator_state,
+    manual_reference_candidate,
     reset_operator_state,
     save_operator_qr_png,
     submit_candidate,
@@ -93,6 +95,29 @@ class OperatorApprovalTest(unittest.TestCase):
             holyrics_candidate_urls("http://192.168.1.50:8091"),
             ["http://192.168.1.50:8091"],
         )
+
+    def test_manual_reference_builds_candidate_from_bible(self) -> None:
+        candidate, reason = manual_reference_candidate("Иоанн 3:16")
+
+        self.assertEqual(reason, "")
+        self.assertIsNotNone(candidate)
+        assert candidate is not None
+        self.assertEqual(candidate["ref"], "Иоанн 3:16")
+        self.assertIn("возлюбил Бог мир", candidate["verse"])
+        self.assertEqual(candidate["source"], "operator:manual")
+
+    def test_manual_reference_rejects_missing_verse(self) -> None:
+        candidate, reason = manual_reference_candidate("Числа 17:18")
+
+        self.assertIsNone(candidate)
+        self.assertEqual(reason, "reference_not_found")
+
+    def test_book_autocomplete_contains_all_canonical_books(self) -> None:
+        books = bible_book_names()
+
+        self.assertEqual(len(books), 66)
+        self.assertIn("Иоанн", books)
+        self.assertIn("1 Коринфянам", books)
 
 
 if __name__ == "__main__":

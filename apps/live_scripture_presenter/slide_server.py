@@ -89,6 +89,31 @@ def submit_candidate(payload: dict) -> dict:
     return candidate
 
 
+def bible_book_names() -> list[str]:
+    from bible_parser_core.book_aliases import books_data
+
+    return [book for book, _aliases in books_data]
+
+
+def manual_reference_candidate(reference: str) -> tuple[dict | None, str]:
+    from bible_parser_core.parser import parse_live_reference
+
+    parsed = parse_live_reference(reference)
+    if parsed is None:
+        return None, "reference_not_found"
+    with STATE_LOCK:
+        current = dict(PENDING_CANDIDATE)
+    return {
+        "ref": parsed.ref,
+        "verse": parsed.verse_text,
+        "source": "operator:manual",
+        "asr": str(current.get("asr") or ""),
+        "detected_text": reference.strip(),
+        "chunk": current.get("chunk"),
+        "label": "manual",
+    }, ""
+
+
 def decide_candidate(action: str) -> tuple[bool, str, dict]:
     if action not in {"approve", "reject"}:
         return False, "unknown_action", {}
@@ -207,6 +232,9 @@ class SlideHandler(BaseHTTPRequestHandler):
         if self.path == "/api/pending":
             self.send_json(operator_state())
             return
+        if self.path == "/api/books":
+            self.send_json({"books": bible_book_names()})
+            return
         if self.path == "/operator-qr.svg":
             self.send_qr()
             return
@@ -231,6 +259,16 @@ class SlideHandler(BaseHTTPRequestHandler):
             if payload is None:
                 return
             self.send_json({"ok": True, "candidate": submit_candidate(payload)})
+            return
+        if self.path == "/api/manual":
+            payload = self.read_json()
+            if payload is None:
+                return
+            candidate, reason = manual_reference_candidate(str(payload.get("ref") or ""))
+            if candidate is None:
+                self.send_json({"ok": False, "reason": reason}, status=422)
+                return
+            self.send_json({"ok": True, "candidate": submit_candidate(candidate)})
             return
         if self.path != "/api/current":
             self.send_error(404)

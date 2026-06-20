@@ -35,6 +35,21 @@
       </div>
       <div id="status"></div>
     </section>
+
+    <section class="card manual">
+      <div class="caption">Ручная вставка или замена</div>
+      <label for="manualRef">Код цитаты</label>
+      <input
+        id="manualRef"
+        list="bookNames"
+        autocomplete="off"
+        placeholder="Начните вводить: Иоанн 3:16"
+      >
+      <datalist id="bookNames"></datalist>
+      <div id="bookSuggestions" class="suggestions"></div>
+      <button id="manualApply" class="manual-apply">Подставить цитату</button>
+      <div id="manualStatus"></div>
+    </section>
   </main>
   <script src="operator.js"></script>
 </body>
