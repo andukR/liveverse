@@ -663,5 +663,82 @@
     "source": "manual",
     "line": 0,
     "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
+  },
+  {
+    "text": "БТЕ 24-6",
+    "ref": "Бытие 24:6",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "Левит 910",
+    "ref": "Левит 9:10",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "Число 17-18",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "invalid_bible_ref", "false_positive_guard", "manual", "recent_fix"]
+  },
+  {
+    "text": "Первое парлипоминон 17.17",
+    "ref": "1 Паралипоменон 17:17",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "numbered_book", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имею. 1245",
+    "ref": "Неемия 12:45",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "Не имея 1244",
+    "ref": "Неемия 12:44",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "EOF 18.7",
+    "ref": "Иов 18:7",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "manual", "recent_fix"]
+  },
+  {
+    "text": "И ов 189.",
+    "ref": "Иов 18:9",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "Иклисиаст 1011",
+    "ref": "Екклесиаст 10:11",
+    "source": "manual",
+    "line": 0,
+    "tags": ["compact_chapter_verse", "short_reference", "asr_variant", "split_digits", "manual", "recent_fix"]
+  },
+  {
+    "text": "В отчете EOF 18.70 процента файлов.",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
+  },
+  {
+    "text": "Я не имею 1245 тенге.",
+    "ref": null,
+    "source": "manual",
+    "line": 0,
+    "tags": ["negative", "short_reference", "false_positive_guard", "manual", "recent_fix"]
   }
 ]
