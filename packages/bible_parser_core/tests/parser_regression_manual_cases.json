@@ -586,5 +586,12 @@
     "source": "manual",
     "line": 0,
     "tags": ["range", "asr_variant", "reordered_ref", "live_context", "manual", "recent_fix"]
+  },
+  {
+    "text": "И еще прочитаем из первого послания к Аримфинам. Четвертая глава. 607 стих.",
+    "ref": "1 Коринфянам 4:6-7",
+    "source": "manual",
+    "line": 0,
+    "tags": ["range", "asr_variant", "compact_range", "split_reference", "numbered_book", "manual", "recent_fix"]
   }
 ]

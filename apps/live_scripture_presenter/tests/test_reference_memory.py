@@ -391,6 +391,25 @@ class ReferenceMemoryTest(unittest.TestCase):
 
         self.assertEqual(payload.get("ref"), "Колоссянам 4:5-6")
 
+    def test_distorted_first_corinthians_replaces_stale_ezekiel_memory(self) -> None:
+        chunks = [
+            chunk(71, "И еще прочитаем из первого послания к Аримфинам."),
+            chunk(72, "Четвертая глава. 607 стих."),
+        ]
+        memory = ReferenceMemory(
+            book="Иезекииль",
+            chapter=4,
+            updated_chunk=70,
+            ref="Иезекииль 4:1-5",
+        )
+
+        memory.learn_from_text(chunks[0].text, chunks[0].index)
+        self.assertEqual((memory.book, memory.chapter), ("1 Коринфянам", None))
+        self.assertEqual(self.fallback_refs(chunks[:1], memory, 71), [])
+
+        memory.learn_from_text(chunks[1].text, chunks[1].index)
+        self.assertEqual(self.fallback_refs(chunks, memory, 72), ["1 Коринфянам 4:6-7"])
+
     def test_incomplete_ner_span_is_queued_once(self) -> None:
         context = (
             "Тих, вторая глава, первого послания Иоанна. "
