@@ -24,6 +24,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 from live_scripture_presenter import __version__
+from live_scripture_presenter.context_quote_search import context_quote_payload
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -2312,6 +2313,7 @@ def run_live(args: argparse.Namespace) -> int:
             )
             new_count = 0
             ner_slide_sent = False
+            code_payload_found = False
             for detection in detections:
                 key = entity_key(detection["text"])
                 if key in seen:
@@ -2323,6 +2325,8 @@ def run_live(args: argparse.Namespace) -> int:
                 suffix = " [ASR-норм.]" if detection.get("normalized") else ""
                 print(f"  BIBLE_REF: {detection['text']!r}{suffix}", flush=True)
                 slide_payload = resolve_detection_to_slide(detection)
+                if slide_payload_is_showable(slide_payload):
+                    code_payload_found = True
                 suggestion = build_ner_incomplete_suggestion(
                     detection,
                     slide_payload,
@@ -2355,6 +2359,14 @@ def run_live(args: argparse.Namespace) -> int:
                 for payload in fallback_payloads:
                     new_count += 1
                     send_slide_payload(payload, "fallback", completed_job.index)
+                if not code_payload_found and not fallback_payloads:
+                    quote_payload = context_quote_payload(
+                        [chunk.text for chunk in chunks],
+                        context_chunks=min(2, args.context_chunks),
+                    )
+                    if quote_payload:
+                        new_count += 1
+                        send_slide_payload(quote_payload, "quote-context", completed_job.index)
             if not new_count:
                 print("  BIBLE_REF: не найдено", flush=True)
             print(flush=True)

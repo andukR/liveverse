@@ -132,7 +132,14 @@ def load_bible_index(path: Path, max_window: int) -> list[dict]:
                     text = " ".join(window_texts).strip()
                     norm = normalize_quote_text(text)
                     if norm:
-                        items.append({"ref": ref, "text": text, "norm": norm})
+                        items.append(
+                            {
+                                "ref": ref,
+                                "text": text,
+                                "norm": norm,
+                                "tokens": frozenset(norm.split()),
+                            }
+                        )
 
     _BIBLE_INDEX_CACHE[cache_key] = items
     return items
