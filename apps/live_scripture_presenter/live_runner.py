@@ -1910,14 +1910,23 @@ def local_ipv4_addresses() -> list[str]:
 
 def holyrics_candidate_urls(holyrics_url: str) -> list[str]:
     value = str(holyrics_url or "").strip()
-    if value and value.lower() != "auto":
-        return [value.rstrip("/")]
-
     urls: list[str] = []
 
     def add(url: str) -> None:
         if url not in urls:
             urls.append(url)
+
+    if value and value.lower() != "auto":
+        explicit = value.rstrip("/")
+        add(explicit)
+        try:
+            from urllib.parse import urlsplit
+
+            parsed = urlsplit(explicit)
+            if parsed.hostname not in {"127.0.0.1", "localhost"}:
+                return urls
+        except ValueError:
+            return urls
 
     for host in [*local_ipv4_addresses(), "127.0.0.1", "localhost"]:
         for port in DEFAULT_HOLYRICS_PORTS:
@@ -1997,7 +2006,7 @@ def post_holyrics_update(args: argparse.Namespace, payload: dict) -> tuple[bool,
             if auto_target:
                 args.holyrics_url = url
             return True, ""
-        if not auto_target and (reason.startswith("holyrics_token_") or reason.startswith("holyrics_error:")):
+        if reason.startswith("holyrics_token_") or reason.startswith("holyrics_error:"):
             return False, reason
         reasons.append(f"{url}={reason}")
     return False, ";".join(reasons) or "holyrics_unavailable"

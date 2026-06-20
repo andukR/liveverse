@@ -9,6 +9,7 @@ from live_scripture_presenter.slide_server import (
     reset_operator_state,
     submit_candidate,
 )
+from live_scripture_presenter.live_runner import holyrics_candidate_urls
 
 
 class OperatorApprovalTest(unittest.TestCase):
@@ -65,6 +66,19 @@ class OperatorApprovalTest(unittest.TestCase):
         svg = operator_qr_svg("http://192.168.43.10:8765/operator")
 
         self.assertIn(b"<svg", svg)
+
+    def test_local_holyrics_url_has_network_and_port_fallbacks(self) -> None:
+        urls = holyrics_candidate_urls("http://127.0.0.1:8091")
+
+        self.assertEqual(urls[0], "http://127.0.0.1:8091")
+        self.assertIn("http://127.0.0.1:4888", urls)
+        self.assertIn("http://localhost:8091", urls)
+
+    def test_remote_holyrics_url_is_not_expanded(self) -> None:
+        self.assertEqual(
+            holyrics_candidate_urls("http://192.168.1.50:8091"),
+            ["http://192.168.1.50:8091"],
+        )
 
 
 if __name__ == "__main__":
