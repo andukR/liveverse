@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import mimetypes
 import queue
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,7 +28,10 @@ CURRENT_SLIDE = {
     "source": "initial",
 }
 CLIENTS: list[queue.Queue] = []
+OPERATOR_CLIENTS: list[queue.Queue] = []
 STATE_LOCK = threading.Lock()
+PENDING_CANDIDATE: dict = {}
+DECISION_CALLBACK = None
 
 
 def event_payload(payload: dict) -> bytes:
@@ -40,6 +45,110 @@ def broadcast(payload: dict) -> None:
         client.put(payload)
 
 
+def broadcast_operator(payload: dict) -> None:
+    with STATE_LOCK:
+        clients = list(OPERATOR_CLIENTS)
+    for client in clients:
+        client.put(payload)
+
+
+def operator_state() -> dict:
+    with STATE_LOCK:
+        pending = dict(PENDING_CANDIDATE)
+    return {
+        "status": "pending" if pending else "waiting",
+        "candidate": pending or None,
+    }
+
+
+def reset_operator_state(decision_callback=None) -> None:
+    global DECISION_CALLBACK
+    with STATE_LOCK:
+        PENDING_CANDIDATE.clear()
+    DECISION_CALLBACK = decision_callback
+
+
+def submit_candidate(payload: dict) -> dict:
+    candidate = {
+        "ref": str(payload.get("ref") or "").strip(),
+        "verse": str(payload.get("verse") or "").strip(),
+        "source": str(payload.get("source") or "").strip(),
+        "asr": str(payload.get("asr") or "").strip(),
+        "detected_text": str(payload.get("detected_text") or "").strip(),
+        "chunk": payload.get("chunk"),
+        "label": str(payload.get("label") or "").strip(),
+    }
+    with STATE_LOCK:
+        PENDING_CANDIDATE.clear()
+        PENDING_CANDIDATE.update(candidate)
+    state = operator_state()
+    broadcast_operator(state)
+    return candidate
+
+
+def decide_candidate(action: str) -> tuple[bool, str, dict]:
+    if action not in {"approve", "reject"}:
+        return False, "unknown_action", {}
+    with STATE_LOCK:
+        candidate = dict(PENDING_CANDIDATE)
+    if not candidate:
+        return False, "no_pending_candidate", {}
+
+    ok, reason = True, ""
+    callback = DECISION_CALLBACK
+    if callback is not None:
+        try:
+            result = callback(action, candidate)
+            if isinstance(result, tuple):
+                ok, reason = bool(result[0]), str(result[1] or "")
+            elif result is False:
+                ok, reason = False, "decision_callback_failed"
+        except Exception as exc:
+            ok, reason = False, f"decision_callback_error:{exc}"
+    if not ok:
+        return False, reason, candidate
+
+    with STATE_LOCK:
+        PENDING_CANDIDATE.clear()
+    broadcast_operator(operator_state())
+    return True, reason, candidate
+
+
+def get_local_ip() -> str:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        try:
+            sock.connect(("8.8.8.8", 80))
+            return str(sock.getsockname()[0])
+        except OSError:
+            return "127.0.0.1"
+
+
+def operator_url(port: int) -> str:
+    return f"http://{get_local_ip()}:{port}/operator"
+
+
+def operator_qr_svg(url: str) -> bytes:
+    import qrcode
+    import qrcode.image.svg
+
+    image = qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage)
+    stream = io.BytesIO()
+    image.save(stream)
+    return stream.getvalue()
+
+
+def print_operator_qr(url: str) -> None:
+    try:
+        import qrcode
+    except ImportError:
+        return
+    qr = qrcode.QRCode(border=1)
+    qr.add_data(url)
+    qr.make(fit=True)
+    print("Сканируйте QR-код камерой телефона:", flush=True)
+    qr.print_ascii(invert=True)
+
+
 class SlideHandler(BaseHTTPRequestHandler):
     server_version = f"LiVerseSlideServer/{__version__}"
 
@@ -47,6 +156,17 @@ class SlideHandler(BaseHTTPRequestHandler):
         return
 
     def do_GET(self) -> None:
+        if self.path == "/operator-events":
+            self.handle_operator_events()
+            return
+        if self.path == "/api/pending":
+            self.send_json(operator_state())
+            return
+        if self.path == "/operator-qr.svg":
+            self.send_qr()
+            return
+        if self.path == "/operator":
+            self.path = "/operator.html"
         if self.path == "/events":
             self.handle_events()
             return
@@ -56,16 +176,23 @@ class SlideHandler(BaseHTTPRequestHandler):
         self.serve_static()
 
     def do_POST(self) -> None:
+        if self.path in {"/api/approve", "/api/reject"}:
+            action = self.path.rsplit("/", 1)[-1]
+            ok, reason, candidate = decide_candidate(action)
+            self.send_json({"ok": ok, "reason": reason, "candidate": candidate}, status=200 if ok else 409)
+            return
+        if self.path == "/api/candidate":
+            payload = self.read_json()
+            if payload is None:
+                return
+            self.send_json({"ok": True, "candidate": submit_candidate(payload)})
+            return
         if self.path != "/api/current":
             self.send_error(404)
             return
 
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(length)
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except json.JSONDecodeError:
-            self.send_error(400, "Invalid JSON")
+        payload = self.read_json()
+        if payload is None:
             return
 
         slide = {
@@ -85,6 +212,19 @@ class SlideHandler(BaseHTTPRequestHandler):
             CURRENT_SLIDE.update(slide)
         broadcast(slide)
         self.send_json({"ok": True, "slide": slide})
+
+    def read_json(self) -> dict | None:
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length)
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except json.JSONDecodeError:
+            self.send_error(400, "Invalid JSON")
+            return None
+        if not isinstance(payload, dict):
+            self.send_error(400, "Expected JSON object")
+            return None
+        return payload
 
     def handle_events(self) -> None:
         client: queue.Queue = queue.Queue()
@@ -113,6 +253,41 @@ class SlideHandler(BaseHTTPRequestHandler):
                 if client in CLIENTS:
                     CLIENTS.remove(client)
 
+    def handle_operator_events(self) -> None:
+        client: queue.Queue = queue.Queue()
+        with STATE_LOCK:
+            OPERATOR_CLIENTS.append(client)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+        try:
+            self.wfile.write(event_payload(operator_state()))
+            self.wfile.flush()
+            while True:
+                payload = client.get()
+                self.wfile.write(event_payload(payload))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            with STATE_LOCK:
+                if client in OPERATOR_CLIENTS:
+                    OPERATOR_CLIENTS.remove(client)
+
+    def send_qr(self) -> None:
+        try:
+            data = operator_qr_svg(operator_url(self.server.server_port))
+        except ImportError:
+            self.send_error(503, "qrcode package is not installed")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/svg+xml")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def serve_static(self) -> None:
         requested = "/" if self.path == "/" else unquote(self.path.split("?", 1)[0])
         relative = "index.html" if requested == "/" else requested.lstrip("/")
@@ -134,9 +309,9 @@ class SlideHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def send_json(self, payload: dict) -> None:
+    def send_json(self, payload: dict, status: int = 200) -> None:
         data = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -151,11 +326,22 @@ def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> ThreadingH
     return server
 
 
-def start_server_thread(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
+def start_server_thread(
+    host: str = DEFAULT_HOST,
+    port: int = DEFAULT_PORT,
+    decision_callback=None,
+) -> ThreadingHTTPServer:
+    global DECISION_CALLBACK
+    DECISION_CALLBACK = decision_callback
     server = ThreadingHTTPServer((host, port), SlideHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     print(f"Slide display: http://{host}:{port}", flush=True)
+    if decision_callback is not None:
+        url = operator_url(port)
+        print(f"Пульт подтверждения: {url}", flush=True)
+        print(f"QR-код: {url.rsplit('/operator', 1)[0]}/operator-qr.svg", flush=True)
+        print_operator_qr(url)
     return server
 
 

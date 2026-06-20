@@ -2032,6 +2032,9 @@ def write_live_log(
             "asr_normalize": not args.no_asr_normalize,
             "low_latency": args.low_latency,
             "slide_output": args.slide_output,
+            "approval_mode": args.approval_mode,
+            "approval_host": args.approval_host,
+            "approval_port": args.approval_port,
             "holyrics_url": args.holyrics_url,
             "holyrics_action": args.holyrics_action,
             "holyrics_theme": args.holyrics_theme,
@@ -2119,6 +2122,7 @@ def run_live(args: argparse.Namespace) -> int:
     shown_slide_refs: set[str] = set()
     reference_memory = ReferenceMemory()
     slide_warning_printed = False
+    approval_server_started = False
     active_record_job: RecordJob | None = None
     previous_recorded_wav: Path | None = None
 
@@ -2159,6 +2163,21 @@ def run_live(args: argparse.Namespace) -> int:
             print(f"  SLIDE {label}: пропуск повтора {payload['ref']}", flush=True)
             return False
         print(f"  SLIDE {label}: {payload['ref']}", flush=True)
+        if args.approval_mode == "web":
+            from live_scripture_presenter.slide_server import submit_candidate
+
+            submit_candidate(
+                {
+                    **payload,
+                    "chunk": chunk_index,
+                    "label": label,
+                }
+            )
+            event["reason"] = "awaiting_operator_approval"
+            event["posted_targets"].append("operator")
+            slide_events.append(event)
+            print("  Ожидает подтверждения на телефоне", flush=True)
+            return True
         if args.slide_output == "none":
             shown_slide_refs.add(key)
             reference_memory.remember_payload(payload, chunk_index)
@@ -2200,6 +2219,59 @@ def run_live(args: argparse.Namespace) -> int:
         return False
 
     stopped_by_user = False
+
+    def handle_operator_decision(action: str, candidate: dict) -> tuple[bool, str]:
+        chunk_index = int(candidate.get("chunk") or 0)
+        decided_at = datetime.now().isoformat(timespec="seconds")
+        if action == "reject":
+            slide_events.append(
+                {
+                    "chunk": chunk_index,
+                    "sent_at": decided_at,
+                    "label": "operator",
+                    "output": "holyrics",
+                    "ref": str(candidate.get("ref") or ""),
+                    "source": str(candidate.get("source") or ""),
+                    "detected_text": str(candidate.get("detected_text") or ""),
+                    "text_preview": compact_preview(slide_payload_to_holyrics_text(candidate)),
+                    "showable": True,
+                    "posted": False,
+                    "posted_targets": [],
+                    "reason": "operator_rejected",
+                }
+            )
+            print(f"  OPERATOR rejected: {candidate.get('ref')}", flush=True)
+            return True, ""
+
+        key = slide_payload_key(candidate)
+        if key in shown_slide_refs:
+            return True, "duplicate_ref"
+        ok, reason = post_holyrics_update(args, candidate)
+        slide_events.append(
+            {
+                "chunk": chunk_index,
+                "sent_at": decided_at,
+                "label": "operator",
+                "output": "holyrics",
+                "ref": str(candidate.get("ref") or ""),
+                "source": str(candidate.get("source") or ""),
+                "detected_text": str(candidate.get("detected_text") or ""),
+                "text_preview": compact_preview(slide_payload_to_holyrics_text(candidate)),
+                "showable": True,
+                "posted": ok,
+                "posted_targets": ["holyrics"] if ok else [],
+                "reason": "operator_approved" if ok else reason,
+            }
+        )
+        if not ok:
+            print(f"  OPERATOR approve failed: {reason}", flush=True)
+            return False, reason
+        shown_slide_refs.add(key)
+        reference_memory.remember_payload(candidate, chunk_index)
+        print(f"  OPERATOR approved: {candidate.get('ref')}", flush=True)
+        print("  Holyrics updated", flush=True)
+        return True, ""
+
     try:
         print(f"Загрузка spaCy NER: {args.ner_model}", flush=True)
         nlp = load_spacy_model(args.ner_model)
@@ -2223,7 +2295,23 @@ def run_live(args: argparse.Namespace) -> int:
             print(f"Warning: {note}", flush=True)
         if args.no_slide_output:
             args.slide_output = "none"
-        if args.start_slide_server and args.slide_output in {"web", "both"}:
+        if args.approval_mode == "web":
+            try:
+                from live_scripture_presenter.slide_server import start_server_thread
+
+                start_server_thread(
+                    args.approval_host,
+                    args.approval_port,
+                    decision_callback=handle_operator_decision,
+                )
+                approval_server_started = True
+            except OSError as exc:
+                raise SystemExit(f"Не удалось запустить пульт подтверждения: {exc}") from exc
+        if (
+            args.start_slide_server
+            and args.slide_output in {"web", "both"}
+            and not approval_server_started
+        ):
             try:
                 from live_scripture_presenter.slide_server import start_server_thread
 
@@ -2487,6 +2575,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--start-slide-server", action="store_true", help="Start legacy local web slide server.")
     parser.add_argument("--slide-host", default="127.0.0.1")
     parser.add_argument("--slide-port", type=int, default=8765)
+    parser.add_argument(
+        "--approval-mode",
+        choices=["off", "web"],
+        default="off",
+        help="Require phone-browser approval before sending a detected reference to Holyrics.",
+    )
+    parser.add_argument(
+        "--approval-host",
+        default="0.0.0.0",
+        help="Network address for the phone approval server. Default accepts Wi-Fi connections.",
+    )
+    parser.add_argument("--approval-port", type=int, default=8765)
     parser.add_argument(
         "--holyrics-url",
         default=default_holyrics_url(),

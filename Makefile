@@ -23,7 +23,7 @@ RODNIK_WHISPER_SYNC_ARGS ?= --max-videos 1 --methods whisper --retry-skipped --d
 BIBLE_EDIT_ARGS ?=
 LIVERSE_ARGS ?= $(LIVEVERSE_ARGS)
 
-.PHONY: env help parser-test smoke-mic live liverse liveverse live-asr-book-errors live-ner-import live-ner-review holyrics-env holyrics-probe holyrics-test bible-edit replay-sample replay-audio replay-audio-download replay-compare replay-holdout-clean replay-holdout-old replay-holdout-compare replay-holdout-analyze replay-holdout-analize replay-holdout-window-diagnose replay-holdout-window-diagnose-case holdout-candidates holdout-review holdout-review-edit holdout-review-errors holdout-iterate replay-ner-suggestions replay-ner-review sync-rodnik-dry-run sync-rodnik-transcripts sync-rodnik-whisper-skipped-dry-run sync-rodnik-whisper-skipped clean-training-data ner-docbins train-ner-clean
+.PHONY: env help parser-test smoke-mic live live-approval liverse liveverse live-asr-book-errors live-ner-import live-ner-review holyrics-env holyrics-probe holyrics-test bible-edit replay-sample replay-audio replay-audio-download replay-compare replay-holdout-clean replay-holdout-old replay-holdout-compare replay-holdout-analyze replay-holdout-analize replay-holdout-window-diagnose replay-holdout-window-diagnose-case holdout-candidates holdout-review holdout-review-edit holdout-review-errors holdout-iterate replay-ner-suggestions replay-ner-review sync-rodnik-dry-run sync-rodnik-transcripts sync-rodnik-whisper-skipped-dry-run sync-rodnik-whisper-skipped clean-training-data ner-docbins train-ner-clean
 
 help:
 	@echo "Targets:"
@@ -31,6 +31,7 @@ help:
 	@echo "  make parser-test     run parser regression suite"
 	@echo "  make smoke-mic       microphone -> Whisper -> NER smoke-test, no slides"
 	@echo "  make live            live microphone mode, sends slides to Holyrics"
+	@echo "  make live-approval   live mode with phone approval before Holyrics"
 	@echo "  make liverse         operator menu for LiVerse live mode"
 	@echo "  make live-asr-book-errors analyze live logs for likely ASR book-name distortions"
 	@echo "  make live-ner-import import selected chunks from a dated live log into local NER training data"
@@ -92,6 +93,9 @@ live:
 		--show-context \
 		--ner-model $(NER_MODEL) \
 		$(LIVE_ARGS)
+
+live-approval:
+	$(MAKE) live LIVE_ARGS="--approval-mode web $(LIVE_ARGS)"
 
 liverse:
 	env PYTHONPATH=$(PYTHONPATH) \
